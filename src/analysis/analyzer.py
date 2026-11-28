@@ -87,3 +87,24 @@ def epoch_analysis(df):
     return pivot
 rolling_analysis(df)
 epoch_analysis(df)
+
+def monthly_analysis(df):
+    months = [
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+    ]
+    long_df = pd.melt(
+        df,
+        id_vars=["YEAR"],
+        value_vars=months,
+        var_name="Month",
+        value_name="Rainfall_mm"
+    )
+    top5 = long_df.sort_values("Rainfall_mm", ascending=False).head(5)
+    print("Monthly Rainfall Data:")
+    print(long_df)
+    print("Top 5 Wettest Months:")
+    print(top5)
+    print("Reshaped Dataset Shape:", long_df.shape)
+    return long_df, top5
+monthly_analysis(df)
