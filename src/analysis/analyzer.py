@@ -1,7 +1,5 @@
 import numpy as np
 import pandas as pd
-
-
 def comparator(df: pd.DataFrame) -> dict[str, bool]:
     months = [
      "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -20,16 +18,12 @@ def comparator(df: pd.DataFrame) -> dict[str, bool]:
     print("=== Annual & SW Monsoon Comparison ===")
     print(f"Annual Total     -> Calculated: {np.sum(comp_annual):.2f} mm | CSV: {np.sum(csv_annual):.2f} mm")
     print(f"SW Monsoon Total -> Calculated: {np.sum(comp_sw):.2f} mm | CSV: {np.sum(csv_sw):.2f} mm")
-
     annual_confirm = bool(np.allclose(comp_annual, csv_annual))
     sw_match = bool(np.allclose(comp_sw, csv_sw))
-
     return {
      "annual_match": annual_confirm,
      "sw_monsoon_match": sw_match,
     }
-
-
 if __name__ == "__main__":
     df = pd.read_csv("data/processed/clean_kerala_monsoon.csv")
     results = comparator(df)
@@ -87,7 +81,6 @@ def epoch_analysis(df):
     return pivot
 rolling_analysis(df)
 epoch_analysis(df)
-
 def monthly_analysis(df):
     months = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
