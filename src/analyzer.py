@@ -36,9 +36,7 @@ if __name__ == "__main__":
 
 
 ''' '''
-import numpy as np
-import pandas as pd
-
+#Question 5 - FInding extreme drought and rainfall years by computing the z-score of the rainfall data
 
 def standardize_annual(annual_arr):
     mean = np.mean(annual_arr)
@@ -87,6 +85,9 @@ if __name__ == "__main__":
     print(f"Peak Anomaly Decade            : {peak_decade}s ({peak_count} extreme years)")
 
 ''' '''
+
+# Here we are trying to solve design_matrix * [b0,b1] = june_arr , solving for b0,b1
+
 def build_design_matrix(years):
     col1 = np.ones(len(years), dtype=float)
     return np.column_stack((col1, years.astype(float)))
