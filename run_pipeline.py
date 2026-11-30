@@ -16,7 +16,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 CLEAN = 'clean_kerala_monsoon.csv'
 AUDIT = 'monsoon_ingestion_audit.log'
-FIGURES = ('primary_envelope.png', 'correlation_heatmap.png', 'distribution_regimes.png')
+FIGURES = ('primary_envelope.png', 'monthly_rainfall_heatmap.png', 'distribution_regimes.png')
 DASHBOARD = 'interactive_dashboard.html'
 STAGES = (
     ('Q1–Q2: ingestion', 'src.ingestion.ingestion'),
