@@ -1,134 +1,115 @@
-"""Learning scaffold for the Kerala monsoon project; NOT submission-ready.
+"""Local integration-test runner for the Kerala monsoon project.
 
-Q1-Q2 use the earlier clean_rainfall(input_file, output_dir) interface,
-which must be checked against the final committed ingestion.py. The remaining
-OOP/Pandas and visualization adapters are not connected. The course requires
-independently authored code.
+Runs the team's existing modules in a temporary project directory. This is a
+working reference, not the course's final import-based integration driver.
+Module entry points and actual data still require verification on the repo.
 """
 import argparse
+import csv
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+CLEAN = 'clean_kerala_monsoon.csv'
+AUDIT = 'monsoon_ingestion_audit.log'
+FIGURES = ('primary_envelope.png', 'correlation_heatmap.png', 'distribution_regimes.png')
+DASHBOARD = 'interactive_dashboard.html'
+STAGES = (
+    ('Q1–Q2: ingestion', 'src.ingestion.ingestion'),
+    ('Q3 and Pandas analysis: Q7–Q9', 'src.analysis.analyzer'),
+    ('Q4–Q6: NumPy analysis', 'src.analyzer'),
+    ('Q10–Q12: visualization', 'src.visualization.visualizer'),
+)
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(description="Kerala monsoon analysis pipeline (integration scaffold)")
-    parser.add_argument("--input", type=Path, default=Path("data/raw/Kerala-Rainfall-Historical.csv"))
-    parser.add_argument("--output-dir", type=Path, default=Path("data/processed"))
-    parser.add_argument("--report-dir", type=Path, default=Path("reports"))
+def arguments():
+    parser = argparse.ArgumentParser(description='Run and check the existing Kerala monsoon project modules')
+    parser.add_argument('--input', type=Path, default=ROOT / 'data/raw/Kerala-Rainfall-Historical.csv')
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'data/processed')
+    parser.add_argument('--report-dir', type=Path, default=ROOT / 'reports')
     return parser.parse_args()
 
 
-def ingest(input_path, output_dir):
-    # Provisional interface from our earlier Q1-Q2 discussion. Confirm that
-    # the committed module exports this function with these two arguments.
-    import csv
-    from tempfile import TemporaryDirectory
-    from src.ingestion.ingestion import clean_rainfall
-
-    def count_records(path):
-        with path.open(newline="", encoding="utf-8-sig") as file:
-            reader = csv.reader(file)
-            next(reader, None)  # Skip header.
-            return sum(1 for row in reader if any(value.strip() for value in row))
-
-    # The historical CSV has one annual record per data row. The counts
-    # below assume one output row per accepted input row and no expansion.
-    raw_count = count_records(input_path)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    # Use a fresh directory so old outputs cannot masquerade as new results.
-    with TemporaryDirectory(dir=output_dir) as tmp:
-        fresh_dir = Path(tmp)
-        clean_rainfall(str(input_path), str(fresh_dir))
-        clean = fresh_dir / "clean_kerala_monsoon.csv"
-        audit = fresh_dir / "monsoon_ingestion_audit.log"
-        for path in (clean, audit):
-            if not path.is_file() or path.stat().st_size == 0:
-                raise RuntimeError(f"Ingestion did not create {path.name}")
-        valid_count = count_records(clean)
-        if not 0 < valid_count <= raw_count:
-            raise ValueError("Unexpected number of cleaned records.")
-        for path in (clean, audit):
-            path.replace(output_dir / path.name)
-    return valid_count, raw_count - valid_count
+def count_csv(path):
+    with path.open(encoding='utf-8-sig', newline='') as file:
+        reader = csv.reader(file)
+        if next(reader, None) is None:
+            raise ValueError(f'Empty CSV: {path.name}')
+        return sum(1 for row in reader if any(cell.strip() for cell in row))
 
 
-def analyze_remaining(clean_path, df):
-    # Q3: locate MonsoonEpochAnalyzer in the merged source. Instantiate it,
-    # load clean_path, compute_spi(window_years=30), print summary_report().
-    # Q7-Q9: call the existing rolling, epoch and melt functions using df.
-    # Check their signatures in src/analysis/analyzer.py before wiring them.
-    raise NotImplementedError("Connect the team's Q3 and Q7-Q9 APIs here.")
+def require_file(path):
+    if not path.is_file() or path.stat().st_size == 0:
+        raise RuntimeError(f'Missing or empty generated artifact: {path.name}')
 
 
-def visualize(df, report_dir):
-    # Q10-Q12: import the team's functions from src.visualization.visualizer.
-    # Pass df and the requested output paths; generate static figures and HTML.
-    raise NotImplementedError("Connect the team's Q10-Q12 visualization API here.")
-
-
-def analyze_numpy(df):
-    # Names confirmed in the Q4-Q6 source supplied during conflict resolution.
-    from src.analyzer import (
-        comparator, standardize_annual, get_drought_years,
-        get_extreme_years, find_peak_anomaly_decade,
-        build_design_matrix, fit_june_ols,
-    )
-    checks = comparator(df)
-    print("Seasonal verification:", checks)
-    if not all(checks.values()):
-        raise ValueError("Q4 totals do not match the clean CSV.")
-    years = df["YEAR"].to_numpy(dtype=int)
-    scores = standardize_annual(df["ANNUAL"].to_numpy(dtype=float))
-    print("Flood years:", sorted(years[scores > 1.5].tolist()))
-    print("Drought years:", sorted(get_drought_years(years, scores)))
-    extreme = get_extreme_years(years, scores)
-    if extreme:
-        decade, count = find_peak_anomaly_decade(extreme)
-        print(f"Peak anomaly decade: {decade}s ({count} years)")
-    else:
-        print("No extreme anomaly years")
-    b0, b1 = fit_june_ols(build_design_matrix(years), df["JUN"].to_numpy(dtype=float))
-    print(f"June OLS: intercept={b0:.4f}, slope={b1:.4f} mm/year, {10*b1:.4f} mm/decade")
+def run_module(workspace, label, module, env):
+    print(f'\n--- {label} ({module}) ---', flush=True)
+    result = subprocess.run([sys.executable, '-m', module], cwd=workspace,
+                            env=env, timeout=180)
+    if result.returncode != 0:
+        raise RuntimeError(f'{module} exited with code {result.returncode}')
 
 
 def main():
-    args = parse_args()
+    args = arguments()
     try:
-        import pandas as pd
-        if not args.input.is_file():
-            raise FileNotFoundError(args.input)
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        (args.report_dir / "figures").mkdir(parents=True, exist_ok=True)
-        clean_path = args.output_dir / "clean_kerala_monsoon.csv"
-        audit_path = args.output_dir / "monsoon_ingestion_audit.log"
-        print("[1/4] Validating raw records and exporting cleaned data")
-        valid, rejected = ingest(args.input, args.output_dir)
-        print(f"Valid: {valid}; rejected: {rejected}")
-        if not clean_path.is_file() or not audit_path.is_file():
-            raise RuntimeError("Ingestion did not produce the required files.")
-        df = pd.read_csv(clean_path).sort_values("YEAR").reset_index(drop=True)
-        if df.empty or len(df) != valid:
-            raise ValueError("Clean data is empty or the valid record count does not match.")
-        print("[2/4] Running NumPy analysis (Q4-Q6)")
-        analyze_numpy(df)
-        print("[3/4] Running OOP and Pandas analysis (Q3, Q7-Q9)")
-        analyze_remaining(clean_path, df)
-        print("[4/4] Generating visualizations (Q10-Q12)")
-        visualize(df, args.report_dir)
-        expected = [args.report_dir / "figures" / name for name in (
-            "primary_envelope.png", "correlation_heatmap.png", "distribution_regimes.png")]
-        expected.append(args.report_dir / "interactive_dashboard.html")
-        for path in expected:
-            if not path.is_file() or path.stat().st_size == 0:
-                raise RuntimeError(f"Missing or empty artifact: {path}")
-        # A fresh output directory is needed to prove these files were generated
-        # in this execution rather than left over from an earlier run.
-        print("Pipeline completed successfully.")
+        raw = args.input.resolve()
+        output = args.output_dir.resolve()
+        reports = args.report_dir.resolve()
+        require_file(raw)
+        for _, module in STAGES:
+            require_file(ROOT.joinpath(*module.split('.')).with_suffix('.py'))
+        # Fresh outputs: never mistake earlier committed plots for a new run.
+        with tempfile.TemporaryDirectory(prefix='kerala-pipeline-') as directory:
+            workspace = Path(directory)
+            shutil.copytree(ROOT / 'src', workspace / 'src',
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+            raw_dir = workspace / 'data/raw'
+            processed = workspace / 'data/processed'
+            report_dir = workspace / 'reports'
+            raw_dir.mkdir(parents=True)
+            processed.mkdir(parents=True)
+            (report_dir / 'figures').mkdir(parents=True)
+            staged_raw = raw_dir / 'Kerala-Rainfall-Historical.csv'
+            shutil.copy2(raw, staged_raw)
+            env = os.environ.copy()
+            env['MPLBACKEND'] = 'Agg'
+            env['PYTHONIOENCODING'] = 'utf-8'
+            env['PYTHONPATH'] = str(workspace)
+            run_module(workspace, *STAGES[0], env)
+            clean, audit = processed / CLEAN, processed / AUDIT
+            require_file(clean)
+            require_file(audit)
+            total, valid = count_csv(staged_raw), count_csv(clean)
+            if not 0 < valid <= total:
+                raise ValueError('Unexpected clean record count')
+            print(f'Total: {total} | Valid: {valid} | Rejected: {total - valid}', flush=True)
+            for label, module in STAGES[1:]:
+                run_module(workspace, label, module, env)
+            artifacts = [(clean, output / CLEAN), (audit, output / AUDIT)]
+            artifacts.extend((report_dir / 'figures' / name, reports / 'figures' / name)
+                             for name in FIGURES)
+            artifacts.append((report_dir / DASHBOARD, reports / DASHBOARD))
+            for source, destination in artifacts:
+                require_file(source)
+                if destination.resolve() == raw:
+                    raise ValueError('Output would overwrite the input file')
+            for source, destination in artifacts:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+                print(f'Saved: {destination}')
+        print('\nAll module entry points exited successfully and required files were generated.')
+        print('This does not prove that every Q1–Q12 calculation is correct.')
         return 0
-    except Exception as exc:
-        print(f"Pipeline failed: {exc}", file=sys.stderr)
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        print(f'Pipeline failed: {exc}', file=sys.stderr)
         return 1
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())
