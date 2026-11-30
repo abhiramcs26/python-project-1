@@ -138,7 +138,7 @@ class MonsoonEpochAnalyzer:
      std_rain = values.std()
 
      lines = [
-        "=== Monsoon Epoch Summary Report ===",
+        "- Monsoon Epoch Summary Report -",
         f"Years Covered : {int(self._data['YEAR'].min())} - {int(self._data['YEAR'].max())} ({len(self._data)} records)",
         f"Total Rainfall: {total_rain:.2f} mm",
         f"Mean Rainfall : {mean_rain:.2f} mm",
