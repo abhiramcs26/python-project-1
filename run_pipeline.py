@@ -1,9 +1,3 @@
-"""Local integration-test runner for the Kerala monsoon project.
-
-Runs the team's existing modules in a temporary project directory. This is a
-working reference, not the course's final import-based integration driver.
-Module entry points and actual data still require verification on the repo.
-"""
 import argparse
 import csv
 import os
@@ -12,7 +6,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-
 ROOT = Path(__file__).resolve().parent
 CLEAN = 'clean_kerala_monsoon.csv'
 AUDIT = 'monsoon_ingestion_audit.log'
@@ -24,37 +17,27 @@ STAGES = (
     ('Q4–Q6: NumPy analysis', 'src.analyzer'),
     ('Q10–Q12: visualization', 'src.visualization.visualizer'),
 )
-
-
 def arguments():
     parser = argparse.ArgumentParser(description='Run and check the existing Kerala monsoon project modules')
     parser.add_argument('--input', type=Path, default=ROOT / 'data/raw/Kerala-Rainfall-Historical.csv')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'data/processed')
     parser.add_argument('--report-dir', type=Path, default=ROOT / 'reports')
     return parser.parse_args()
-
-
 def count_csv(path):
     with path.open(encoding='utf-8-sig', newline='') as file:
         reader = csv.reader(file)
         if next(reader, None) is None:
             raise ValueError(f'Empty CSV: {path.name}')
         return sum(1 for row in reader if any(cell.strip() for cell in row))
-
-
 def require_file(path):
     if not path.is_file() or path.stat().st_size == 0:
         raise RuntimeError(f'Missing or empty generated artifact: {path.name}')
-
-
 def run_module(workspace, label, module, env):
     print(f'\n--- {label} ({module}) ---', flush=True)
     result = subprocess.run([sys.executable, '-m', module], cwd=workspace,
                             env=env, timeout=180)
     if result.returncode != 0:
         raise RuntimeError(f'{module} exited with code {result.returncode}')
-
-
 def main():
     args = arguments()
     try:
@@ -64,7 +47,6 @@ def main():
         require_file(raw)
         for _, module in STAGES:
             require_file(ROOT.joinpath(*module.split('.')).with_suffix('.py'))
-        # Fresh outputs: never mistake earlier committed plots for a new run.
         with tempfile.TemporaryDirectory(prefix='kerala-pipeline-') as directory:
             workspace = Path(directory)
             shutil.copytree(ROOT / 'src', workspace / 'src',
