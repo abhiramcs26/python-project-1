@@ -66,6 +66,7 @@ def find_peak_anomaly_decade(extreme_years):
 if __name__ == "__main__":
     df = pd.read_csv("data/processed/clean_kerala_monsoon.csv")
 
+
     years = df["YEAR"].to_numpy(dtype=int)
     annual_arr = df["ANNUAL"].to_numpy(dtype=float)
     june_arr = df["JUN"].to_numpy(dtype=float)
@@ -115,8 +116,7 @@ if __name__ == "__main__":
     print(f"Intercept (b0) : {b0:.4f} mm")
     print(f"Annual Slope   : {b1:.4f} mm/year")
     print(f"Decadal Slope  : {decadal_slope:.4f} mm/decade")
-'''
-'''
+
 def rolling_analysis(df):
     df = df.sort_values("YEAR")
     rolling_mean = df["SW_Monsoon"].rolling(10).mean()
@@ -166,8 +166,6 @@ def epoch_analysis(df):
     )
     print(pivot.round(2))
     return pivot
-rolling_analysis(df)
-epoch_analysis(df)
 def monthly_analysis(df):
     months = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -187,4 +185,15 @@ def monthly_analysis(df):
     print(top5)
     print("Reshaped Dataset Shape:", long_df.shape)
     return long_df, top5
-monthly_analysis(df)
+
+if __name__ == "__main__":
+    df = pd.read_csv("data/processed/clean_kerala_monsoon.csv")
+
+    print("\n--- Q7: Rolling Analysis ---")
+    rolling_analysis(df)
+
+    print("\n--- Q8: Epoch Analysis ---")
+    epoch_analysis(df)
+
+    print("\n--- Q9: Monthly Analysis ---")
+    monthly_analysis(df)
