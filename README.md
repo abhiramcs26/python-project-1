@@ -126,3 +126,10 @@ reports/interactive_dashboard.html
 
 [View Interactive Dashboard](reports/interactive_dashboard.html)
 ## 7. Contributor Git Commit & Pull Request Log Table
+## 7. Contributor Git Commit & Pull Request Log Table
+
+| Contributor Name | GitHub Handle | Assigned Module / Tasks | Verified Commit Hash Range | Merged Pull Request |
+| :--- | :--- | :--- | :--- | :--- |
+| Abhiram M D | @abhiramcs26, @abmd4694-del | Q1, Q2, Q7, Q8, Q9 and README documentation | `d0090d4` – `62cb713` | Pending verification |
+| Saurav S | @sauravcs26-svg | Q3, Q4, Q5, Q6 – OOP, NumPy analysis and regression | `1b7b7fc` – `3596715` | Pending verification |
+| Sayandh Raj | @sayandh, @sayandhtestacc, @sayandhsr | Q10, Q11, Q12 – Visualization, dashboard, development notebook, project structure and additional Q9 implementation | `b7ec400` – `189d3fc` | #1, #4 (DVD branch) |
